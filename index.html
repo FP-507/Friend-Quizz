@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Friend Quiz ✦</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Aurora background for non-special screens -->
+  <div class="aurora-bg"></div>
+
+  <!-- Cinematic wipe overlay -->
+  <div id="screen-wipe"></div>
+
+  <!-- Petals container (special screen only) -->
+  <div id="petals" class="petals"></div>
+
+  <!-- SVG defs (shared) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f5b8cc"/>
+        <stop offset="50%" stop-color="#e8c888"/>
+        <stop offset="100%" stop-color="#c76b8d"/>
+      </linearGradient>
+      <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <symbol id="deco-star" viewBox="0 0 24 24">
+        <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="url(#starGrad)"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+
+    <!-- ── HOME ── -->
+    <div id="screen-home" class="screen active">
+      <div class="card">
+        <div class="card-decorations">
+          <svg class="deco deco-tl"><use href="#deco-star"/></svg>
+          <svg class="deco deco-tr"><use href="#deco-star"/></svg>
+        </div>
+        <div class="quiz-header">
+          <span class="header-icon">🎯</span>
+          <h1>Friend Quiz</h1>
+          <p class="sub">¿Quién me conoce mejor?</p>
+        </div>
+        <div class="leaderboard-section">
+          <div class="section-tag">
+            <span class="section-tag-line"></span>
+            <span class="section-tag-text">TABLA DE POSICIONES</span>
+            <span class="section-tag-line"></span>
+          </div>
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Jugador</th>
+                <th>Puntaje</th>
+                <th class="col-date">Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-primary" onclick="startNameEntry()">
+          <span>Jugar ahora</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── NAME ── -->
+    <div id="screen-name" class="screen">
+      <div class="card">
+        <button class="btn-back" onclick="goHome()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Volver
+        </button>
+        <div class="quiz-header">
+          <span class="header-icon">✏️</span>
+          <h2>¿Cómo te llamas?</h2>
+          <p class="sub">Tu nombre aparecerá en el inicio</p>
+        </div>
+        <div class="input-wrap">
+          <input type="text" id="name-input" placeholder="Tu nombre..." maxlength="20" autocomplete="off" spellcheck="false" />
+          <button class="btn btn-primary" onclick="submitName()">Listo</button>
+        </div>
+        <p id="name-error" class="error-msg"></p>
+      </div>
+    </div>
+
+    <!-- ── QUIZ ── -->
+    <div id="screen-quiz" class="screen">
+      <div class="card">
+        <div class="quiz-topbar">
+          <span id="q-category" class="q-badge"></span>
+          <span id="q-number" class="q-counter"></span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill"></div>
+        </div>
+        <div class="q-body">
+          <p id="q-text" class="q-text"></p>
+          <span id="q-score-badge" class="q-score-badge"></span>
+        </div>
+        <div id="q-options" class="options-grid"></div>
+        <p id="q-feedback" class="feedback"></p>
+        <div class="quiz-footer">
+          <div class="score-display">Aciertos: <strong id="score-live">0/10</strong></div>
+          <button id="btn-next" class="btn btn-primary btn-sm" onclick="nextQuestion()" style="display:none">
+            Siguiente
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RESULT ── -->
+    <div id="screen-result" class="screen">
+      <div class="card result-card">
+        <div class="result-emoji" id="result-emoji">🎉</div>
+        <h2>¡Listo, <span id="result-name"></span>!</h2>
+        <p id="result-msg" class="result-msg"></p>
+        <div class="result-score-big">
+          <span id="result-score" class="score-num">0</span>
+          <span class="score-denom">/ <span id="result-total">10</span></span>
+        </div>
+        <p class="result-sub">aciertos</p>
+        <div class="result-actions">
+          <button class="btn btn-primary" onclick="startQuiz()">Jugar de nuevo</button>
+          <button class="btn btn-ghost" onclick="goHome()">Ver ranking</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SPECIAL (10/10) ── -->
+    <div id="screen-special" class="screen">
+      <div class="special-bg">
+        <div class="special-nebula"></div>
+        <canvas id="particles-canvas"></canvas>
+        <div class="vignette"></div>
+      </div>
+      <div class="special-scroll">
+        <div class="special-card" id="special-card">
+          <div class="card-border-glow"></div>
+          <div class="card-rays"></div>
+
+          <div class="special-header">
+            <div class="icon-wrap">
+              <svg class="special-icon-svg" id="special-icon-svg" viewBox="0 0 100 100" width="68" height="68">
+                <path class="star-path"
+                  d="M50 6 L59 38 L93 42 L66 64 L73 96 L50 77 L27 96 L34 64 L7 42 L41 38 Z"
+                  fill="none"
+                  stroke="url(#starGrad)"
+                  stroke-width="1.2"
+                  stroke-linejoin="round"
+                  filter="url(#softGlow)"/>
+                <path class="star-fill"
+                  d="M50 6 L59 38 L93 42 L66 64 L73 96 L50 77 L27 96 L34 64 L7 42 L41 38 Z"
+                  fill="url(#starGrad)"
+                  opacity="0"/>
+              </svg>
+              <div class="icon-halo"></div>
+            </div>
+            <p class="special-intro" id="special-intro"></p>
+          </div>
+
+          <div class="poem-divider" id="poem-divider">
+            <span class="divider-line left"></span>
+            <svg class="divider-star" viewBox="0 0 24 24" width="12" height="12"><use href="#deco-star"/></svg>
+            <span class="divider-line right"></span>
+          </div>
+
+          <div class="poem" id="poem-container">
+            <p>No sé si es el momento correcto para decir esto, pero llegué al punto en que esperar el momento correcto se siente peor que el miedo a decirlo.</p>
+            <p>Te conozco hace tiempo. Eso lo sabes. Lo que quizás no sabes es que algo cambió en mí hace poco, sin aviso, sin que yo lo buscara. Como si de repente viera algo que siempre había estado ahí y que por alguna razón hasta ahora llegó a donde tenía que llegar.</p>
+            <p>No sé explicar exactamente qué fue. Solo sé que un día estabas cerca y algo en mí se movió de lugar y no volvió a donde estaba. Y desde ese momento las cosas tienen más color cuando estás, los momentos duran menos de lo que quisiera, y me descubro pensando en ti en horas que no tienen nada que ver contigo.</p>
+            <p>No te lo digo para que hagas algo con ello. Te lo digo porque ya era tiempo. Porque me gustas de verdad, con ganas, con admiración, con esas ganas de conocerte de una manera distinta a como te he conocido hasta ahora.</p>
+            <p class="poem-final" id="poem-final">
+              <span class="final-line" data-line="1">Lo demás lo decidimos juntos, o no lo decidimos.</span>
+              <span class="final-line" data-line="2">Pero esto ya era tuyo antes de que te lo dijera.</span>
+            </p>
+          </div>
+
+          <div class="poem-shimmer-wrap" id="poem-shimmer-wrap">
+            <div class="poem-shimmer"></div>
+          </div>
+
+          <button class="btn-ghost-rose" id="btn-special-back" onclick="goHome()">
+            <span>Volver al inicio</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
